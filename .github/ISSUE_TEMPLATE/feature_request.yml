@@ -1,0 +1,34 @@
+name: Feature request
+description: Suggest a focused improvement to PaperWeave
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What problem would this improvement solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposed-outcome
+    attributes:
+      label: Proposed outcome
+      description: Describe the focused outcome you would like.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Describe any alternatives or workarounds you considered.
+    validations:
+      required: true
+  - type: textarea
+    id: local-first-privacy-impact
+    attributes:
+      label: Local-first and privacy impact
+      description: Explain how this proposal affects local-first use or privacy.
+    validations:
+      required: true

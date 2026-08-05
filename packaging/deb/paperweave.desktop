@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=PaperWeave
+Comment=Local-first paper library and AI relation workbench
+Exec=paperweave
+Terminal=true
+Categories=Science;Education;Development;

@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+APP_DIR="/opt/paperweave"
+SYSTEM_CONFIG="/etc/paperweave/paperweave.env"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/paperweave"
+USER_CONFIG="$CONFIG_DIR/paperweave.env"
+STATE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/paperweave"
+RUNTIME_DIR="$STATE_DIR/runtime"
+VENV_DIR="$RUNTIME_DIR/.venv"
+INSTALL_STAMP="$RUNTIME_DIR/install.stamp"
+PLAYWRIGHT_STAMP="$RUNTIME_DIR/playwright-chromium.stamp"
+DEFAULT_DATA_DIR="$STATE_DIR/data"
+OPEN_BROWSER=1
+CLI_HOST=""
+CLI_PORT=""
+
+usage() {
+  cat <<'EOF'
+Usage: paperweave [--host HOST] [--port PORT] [--no-open]
+
+Start the packaged PaperWeave app.
+
+Configuration files:
+  /etc/paperweave/paperweave.env
+  ~/.config/paperweave/paperweave.env
+
+User data:
+  ~/.local/share/paperweave/data
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --help|-h)
+      usage
+      exit 0
+      ;;
+    --host)
+      CLI_HOST="${2:?Missing value for --host}"
+      shift 2
+      ;;
+    --port)
+      CLI_PORT="${2:?Missing value for --port}"
+      shift 2
+      ;;
+    --no-open)
+      OPEN_BROWSER=0
+      shift
+      ;;
+    *)
+      echo "Unknown argument: $1" >&2
+      usage
+      exit 2
+      ;;
+  esac
+done
+
+load_config() {
+  local path="$1"
+  if [[ -f "$path" ]]; then
+    set -a
+    # PaperWeave config files are local shell-compatible KEY=value files.
+    . "$path"
+    set +a
+  fi
+}
+
+ensure_runtime() {
+  mkdir -p "$RUNTIME_DIR"
+  if [[ ! -x "$VENV_DIR/bin/python" ]]; then
+    echo "Preparing PaperWeave runtime in $RUNTIME_DIR"
+    python3 -m venv "$VENV_DIR"
+    "$VENV_DIR/bin/python" -m pip install --upgrade pip
+  fi
+
+  if [[ ! -f "$INSTALL_STAMP" || "$APP_DIR/pyproject.toml" -nt "$INSTALL_STAMP" ]]; then
+    echo "Installing PaperWeave runtime dependencies"
+    "$VENV_DIR/bin/python" -m pip install --upgrade "$APP_DIR"
+    touch "$INSTALL_STAMP"
+  fi
+
+  if [[ ! -f "$PLAYWRIGHT_STAMP" ]]; then
+    "$VENV_DIR/bin/python" -m playwright install chromium
+    touch "$PLAYWRIGHT_STAMP"
+  fi
+}
+
+load_config "$SYSTEM_CONFIG"
+load_config "$USER_CONFIG"
+if [[ -n "$CLI_HOST" ]]; then
+  export PAPERWEAVE_HOST="$CLI_HOST"
+fi
+if [[ -n "$CLI_PORT" ]]; then
+  export PAPERWEAVE_PORT="$CLI_PORT"
+fi
+
+HOST="${PAPERWEAVE_HOST:-127.0.0.1}"
+PORT="${PAPERWEAVE_PORT:-${PAPERWEAVE_BACKEND_PORT:-8765}}"
+case "$HOST" in
+  127.0.0.1|localhost|::1)
+    ;;
+  *)
+    echo "PaperWeave only accepts loopback hosts: 127.0.0.1, localhost, or ::1." >&2
+    exit 2
+    ;;
+esac
+
+ensure_runtime
+
+export PAPERWEAVE_DATA_ROOT="${PAPERWEAVE_DATA_ROOT:-$DEFAULT_DATA_DIR}"
+export PAPERWEAVE_DATABASE_PATH="${PAPERWEAVE_DATABASE_PATH:-$PAPERWEAVE_DATA_ROOT/paperweave.sqlite3}"
+export PAPERWEAVE_FRONTEND_DIST="$APP_DIR/dist"
+
+URL_HOST="$HOST"
+if [[ "$URL_HOST" == "::1" ]]; then
+  URL_HOST="[$URL_HOST]"
+fi
+APP_URL="http://${URL_HOST}:${PORT}/"
+
+mkdir -p "$PAPERWEAVE_DATA_ROOT"
+mkdir -p "$CONFIG_DIR"
+
+echo "Starting PaperWeave at $APP_URL"
+echo "Data directory: $PAPERWEAVE_DATA_ROOT"
+
+if [[ "$OPEN_BROWSER" == "1" ]] && command -v xdg-open >/dev/null 2>&1; then
+  (sleep 2; xdg-open "$APP_URL" >/dev/null 2>&1 || true) &
+fi
+
+exec "$VENV_DIR/bin/python" -m uvicorn paperweave.main:app --host "$HOST" --port "$PORT"

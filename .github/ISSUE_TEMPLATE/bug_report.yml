@@ -1,0 +1,74 @@
+name: Bug report
+description: Report a reproducible PaperWeave problem
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clearly describe the problem you encountered.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction-steps
+    attributes:
+      label: Reproduction steps
+      description: List the smallest steps that reproduce the problem.
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: Expected behavior
+      description: Explain what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Paste relevant, redacted logs or error messages.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: paperweave-revision
+    attributes:
+      label: PaperWeave revision
+      description: Provide the commit SHA, tag, or package revision.
+    validations:
+      required: true
+  - type: input
+    id: ubuntu-version
+    attributes:
+      label: Ubuntu version
+      description: Provide the output of `lsb_release -ds`.
+    validations:
+      required: true
+  - type: input
+    id: python-version
+    attributes:
+      label: Python version
+      description: Provide the output of `python --version`.
+    validations:
+      required: true
+  - type: input
+    id: node-version
+    attributes:
+      label: Node version
+      description: Provide the output of `node --version`.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy-confirmation
+    attributes:
+      label: Privacy confirmation
+      options:
+        - label: I confirm that these logs contain no private papers, notes, database content, or secrets.
+          required: true

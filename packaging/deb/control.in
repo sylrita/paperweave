@@ -1,0 +1,11 @@
+Package: paperweave
+Version: @VERSION@
+Section: science
+Priority: optional
+Architecture: @ARCH@
+Maintainer: PaperWeave maintainers <paperweave@example.invalid>
+Depends: python3 (>= 3.11), python3-venv, bash, xdg-utils
+Recommends: ollama
+Description: Local-first paper library and AI relation workbench
+ PaperWeave preserves papers.cool Kimi interpretations, reading notes,
+ local backups, and AI-generated paper relation analysis on your own machine.
