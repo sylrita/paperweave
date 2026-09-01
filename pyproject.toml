@@ -15,7 +15,7 @@ classifiers = [
 ]
 requires-python = ">=3.11"
 dependencies = [
-  "fastapi>=0.111",
+  "fastapi>=0.141.1",
   "uvicorn[standard]>=0.30",
   "pydantic>=2.7",
   "playwright>=1.45",
